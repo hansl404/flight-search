@@ -64,15 +64,6 @@ airline_buttons.forEach(button => {
     })
 })
 
-// Helper functions
-const basefare = (price) => { // for U.S. airline mile calculations, current as of 2025 but not used due to basic economy flights no longer earning points
-    let security = 5.6
-    let flight_segment = 5.3
-    let pec = 4.5
-    let tax = (price - security - flight_segment - pec) * 0.075
-    return price - tax - security - flight_segment - pec
-}
-
 const foundCurrentLocation = position => {
     console.log(position.coords.latitude)
     console.log(position.coords.longitude)
@@ -139,6 +130,95 @@ const updateLayoverMct = async(layoverInfo, airport, duration, inboundAirline, o
         : status.label
 }
 
+const getFlightLoungeAirports = (flight) => {
+    const airports = [flight.flights[0].departure_airport.id]
+    if (flight.layovers) {
+        flight.layovers.forEach((layover, index) => {
+            airports.push(layover.id || flight.flights[index].arrival_airport.id)
+        })
+    }
+    return [...new Set(airports.filter(Boolean))]
+}
+
+const openLoungesPopup = (airportCodes) => {
+    const overlay = document.createElement('div')
+    overlay.classList.add('popup-overlay', 'lounge-overlay')
+
+    const popupBox = document.createElement('div')
+    popupBox.classList.add('popup-box', 'lounge-popup-box')
+
+    const closeBtn = document.createElement('button')
+    closeBtn.classList.add('popup-close')
+    closeBtn.type = 'button'
+    closeBtn.setAttribute('aria-label', 'Close Priority Pass lounges')
+    closeBtn.textContent = 'X'
+
+    const title = document.createElement('div')
+    title.classList.add('title')
+    title.textContent = 'Priority Pass Lounges'
+
+    const loungeList = document.createElement('div')
+    loungeList.classList.add('lounge-list')
+
+    airportCodes.forEach(code => {
+        const lounges = getPriorityPassLounges(code)
+        const airportSection = document.createElement('div')
+        airportSection.classList.add('lounge-airport-section')
+
+        const airportTitle = document.createElement('div')
+        airportTitle.classList.add('lounge-airport-title')
+        airportTitle.textContent = code
+        airportSection.appendChild(airportTitle)
+
+        if (lounges.length === 0) {
+            const emptyState = document.createElement('div')
+            emptyState.classList.add('lounge-empty')
+            emptyState.textContent = 'No Priority Pass lounges listed yet.'
+            airportSection.appendChild(emptyState)
+        } else {
+            lounges.forEach(lounge => {
+                const loungeCard = document.createElement('div')
+                loungeCard.classList.add('lounge-card')
+
+                const loungeName = document.createElement('div')
+                loungeName.classList.add('lounge-name')
+                loungeName.textContent = lounge.name
+
+                const loungeTerminal = document.createElement('div')
+                loungeTerminal.classList.add('lounge-detail')
+                loungeTerminal.textContent = lounge.terminal
+
+                const loungeHours = document.createElement('div')
+                loungeHours.classList.add('lounge-detail')
+                loungeHours.textContent = lounge.hours
+
+                loungeCard.appendChild(loungeName)
+                loungeCard.appendChild(loungeTerminal)
+                loungeCard.appendChild(loungeHours)
+                if (lounge.notes) {
+                    const loungeNotes = document.createElement('div')
+                    loungeNotes.classList.add('lounge-notes')
+                    loungeNotes.textContent = lounge.notes
+                    loungeCard.appendChild(loungeNotes)
+                }
+                airportSection.appendChild(loungeCard)
+            })
+        }
+
+        loungeList.appendChild(airportSection)
+    })
+
+    popupBox.appendChild(closeBtn)
+    popupBox.appendChild(title)
+    popupBox.appendChild(loungeList)
+    popupBox.addEventListener('click', (event) => event.stopPropagation())
+    overlay.appendChild(popupBox)
+    document.body.appendChild(overlay)
+
+    overlay.addEventListener('click', () => overlay.remove())
+    closeBtn.addEventListener('click', () => overlay.remove())
+}
+
 const refreshFilter = (airline) => {
     let toggled_airline = document.getElementById(airline)
     if (highlighted[airline]) {
@@ -184,57 +264,6 @@ const refreshAllianceFilter = (alliance) => {
     generateList(filteredData)
 }
 
-// calculate points
-function pointData(airline,start,end,price,miles=0) {
-    let points = 0  // points earned (not counting which airline yet)
-    let points_val = 0
-    if (airline == 'Korean Air' || airline == 'Asiana Airlines') {  // Asiana exists until merger
-        const seoulAirports = ['ICN', 'GMP']
-        const normStart = seoulAirports.includes(start) ? 'ICN' : start
-        const normEnd = seoulAirports.includes(end) ? 'ICN' : end
-        if (normStart != 'ICN' && normEnd != 'ICN') {  // layover in Seoul
-            points = (data.korean_miles[normStart] || 0) + (data.korean_miles[normEnd] || 0)
-        } else if (normEnd == 'ICN' && normStart in data.korean_miles) {   // ? -> ICN/GMP
-            points = data.korean_miles[normStart]
-        } else if (normStart == 'ICN' && normEnd in data.korean_miles) {  // ICN/GMP -> ?
-            points = data.korean_miles[normEnd]
-        } else {
-            points = 0
-        }
-        points_val = points * data.cpp.KE
-    } else if (airline == 'United') {
-        points = basefare(price) * 0  // assuming basic economy, (update to 3x for main) or (6x if main AND have United card)
-        points_val = points * data.cpp.UA
-    } else if (airline == 'American') {
-        points = basefare(price) * 0  // assuming basic economy, update to 5x for main
-        points_val = points * data.cpp.AA
-    } else if (airline == 'Air Canada') {
-        points = miles * 0.5
-        points_val = points * data.cpp.UA
-    } else if (airline == 'Alaska') {
-        points = miles * 0.3
-        points_val = points * data.cpp.AS
-    } else if (airline == 'JAL') {
-        points = miles * 0.3
-        points_val = points * data.cpp.AA
-    } else if (airline == 'Cathay Pacific') {
-        if (start != 'HKG' && end != 'HKG') {  // layover in HK
-            points = (data.cathay_miles[start] || 0) + (data.cathay_miles[end] || 0)
-        } else if (end == 'HKG' && start in data.cathay_miles) {   // ? -> HKG
-            points = data.cathay_miles[start]
-        } else if (start == 'HKG' && end in data.cathay_miles) {  // HKG -> ?
-            points = data.cathay_miles[end]
-        } else {
-            points = 0
-        }
-        points_val = points * data.cpp.CX
-    }
-    else {
-        return {points:0,points_val:0}
-    }
-    return {points, points_val}
-}
-
 // pre-fetch distances for all legs in parallel, then compute true cost and cost_per_hr for every flight
 async function precomputeAllFlights(flights) {
     // collect unique airport pairs across all legs
@@ -262,6 +291,7 @@ async function precomputeAllFlights(flights) {
             dist_flown += distCache[key] || 0
         }
         const { points, points_val } = pointData(
+            data,
             flight.flights[0].airline,
             flight.flights[0].departure_airport.id,
             flight.flights[flight.flights.length - 1].arrival_airport.id,
@@ -387,6 +417,7 @@ async function openPopup(flight) {
     // recalculate using current cpp values in case user changed them since search
     const { dist_flown, cost_per_hr } = flight._computed
     const freshPoint = pointData(
+        data,
         flight.flights[0].airline,
         flight.flights[0].departure_airport.id,
         flight.flights[flight.flights.length - 1].arrival_airport.id,
@@ -488,6 +519,14 @@ async function openPopup(flight) {
     box_content.appendChild(itinerary)
     box_content.appendChild(stats)
     popupBox.appendChild(box_content)
+
+    const loungeAirports = getFlightLoungeAirports(flight)
+    const loungesBtn = document.createElement('button')
+    loungesBtn.classList.add('lounges-btn')
+    loungesBtn.type = 'button'
+    loungesBtn.textContent = 'View Priority Pass Lounges'
+    loungesBtn.addEventListener('click', () => openLoungesPopup(loungeAirports))
+    popupBox.appendChild(loungesBtn)
 
 
     // Prevent closing when clicking inside the box

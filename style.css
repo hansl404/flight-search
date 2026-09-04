@@ -553,6 +553,86 @@ sl-dialog::part(title) {
     color: #3fb950;
 }
 
+.lounges-btn {
+    margin: 1em auto 0;
+    padding: 0.65em 1em;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    background: #21262d;
+    color: #e6edf3;
+    cursor: pointer;
+    font-family: Verdana, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.lounges-btn:hover,
+.lounges-btn:focus {
+    border-color: #4493f8;
+    color: #4493f8;
+    outline: none;
+}
+
+.lounge-overlay {
+    z-index: 20;
+}
+
+.lounge-popup-box {
+    width: min(100%, 560px);
+}
+
+.lounge-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    text-align: left;
+}
+
+.lounge-airport-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+.lounge-airport-title {
+    color: #4493f8;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.lounge-card,
+.lounge-empty {
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    background: #21262d;
+    padding: 0.8em;
+}
+
+.lounge-name {
+    color: #e6edf3;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.lounge-detail,
+.lounge-empty {
+    color: #8b949e;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.lounge-notes {
+    margin-top: 0.45em;
+    border-top: 1px solid #30363d;
+    padding-top: 0.55em;
+    color: #d29922;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
 .stats {
     display: flex;
     flex-direction: column;
