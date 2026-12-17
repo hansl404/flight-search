@@ -10,7 +10,7 @@ const basefare = (price) => {
 function pointData(data, airline, start, end, price, miles=0) {
     let points = 0
     let points_val = 0
-    if (airline == 'Korean Air' || airline == 'Asiana Airlines') {
+    if (airline == 'Korean Air') {
         const seoulAirports = ['ICN', 'GMP']
         const normStart = seoulAirports.includes(start) ? 'ICN' : start
         const normEnd = seoulAirports.includes(end) ? 'ICN' : end
